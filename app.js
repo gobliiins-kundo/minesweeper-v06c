@@ -1,0 +1,72 @@
+// Вектор-06Ц в браузере: ядро v06x (v06x.wasm), ROM сапёра, мышь KTSerg
+import { KEYMAP } from './keys.js';
+const $ = (id) => document.getElementById(id);
+const screen = $('screen'), ctx = screen.getContext('2d');
+const say = (t) => { $('status').textContent = t; };
+let M, W, H, BORDER, img, pix, running = false, paused = false, frames = 0, last = 0, acc = 0;
+
+function frame() {
+  frames++;
+  const p = M._v_frame();
+  pix.set(M.HEAPU8.subarray(p, p + W * H * 4));
+  M._v_audio(960);   // звук не нужен, но ядру надо забирать буфер
+}
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (!running || paused) { last = t; return; }
+  acc += Math.min(200, t - (last || t)); last = t;
+  let n = 0;
+  while (acc >= 20 && n < 6) { frame(); acc -= 20; n++; }
+  if (acc > 100) acc = 0;
+  if (n) { ctx.putImageData(img, 0, 0); screen.classList.toggle('mouse', !!M._v_mouse_enabled()); }
+}
+
+const held = new Set();
+function key(e, down) {
+  if (!running) return;
+  const c = KEYMAP[e.code];
+  if (c === undefined || (e.metaKey && e.code !== 'MetaLeft' && e.code !== 'MetaRight')) return;
+  e.preventDefault();
+  if (down) { if (held.has(e.code)) return; held.add(e.code); } else held.delete(e.code);
+  M._v_key(c, down ? 1 : 0);
+}
+addEventListener('keydown', (e) => key(e, true));
+addEventListener('keyup', (e) => key(e, false));
+addEventListener('blur', () => { if (running) for (const c of held) M._v_key(KEYMAP[c], 0); held.clear(); });
+
+let mb = 0;
+function toVector(cx, cy) {
+  const r = screen.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const tx = (cx - r.left) * W / r.width, ty = (cy - r.top) * H / r.height;
+  const x = Math.floor(tx - BORDER), row = Math.floor(ty + (312 - H) - 40);
+  return { x, y: 255 - row, inside: x >= 0 && x < 512 && row >= 0 && row < 256 };
+}
+function mouse(e) {
+  if (!running) return;
+  const v = toVector(e.clientX, e.clientY);
+  if (v) M._v_mouse(v.x, v.y, mb, 0, v.inside ? 1 : 0);
+}
+screen.addEventListener('mousemove', mouse);
+screen.addEventListener('mousedown', (e) => { screen.focus(); mb |= [1, 4, 2][e.button] || 0; mouse(e); e.preventDefault(); });
+addEventListener('mouseup', (e) => { mb &= ~([1, 4, 2][e.button] || 0); mouse(e); });
+screen.addEventListener('contextmenu', (e) => e.preventDefault());
+
+async function boot() {
+  M = await V06X({ locateFile: (f) => f });
+  M._v_init();
+  W = M._v_width(); H = M._v_height(); BORDER = M._v_border();
+  screen.width = W; screen.height = H;
+  img = ctx.createImageData(W, H); pix = img.data;
+  const rom = new Uint8Array(await (await fetch('mineswep_mouse.rom')).arrayBuffer());
+  const p = M._malloc(rom.length); M.HEAPU8.set(rom, p); M._v_load_rom(p, rom.length, 0x100); M._free(p);
+  M._v_reset(0);
+  running = true;
+  requestAnimationFrame(loop);
+  say('');
+  screen.focus();
+}
+$('reset').onclick = () => { if (running) { M._v_reset(0); screen.focus(); } };
+$('pause').onclick = (e) => { paused = !paused; e.target.textContent = paused ? 'ДАЛЬШЕ' : 'ПАУЗА'; screen.focus(); };
+$('full').onclick = () => { (document.querySelector('.case').requestFullscreen || (() => {})).call(document.querySelector('.case')); screen.focus(); };
+boot().catch((e) => { say('Ошибка: ' + e.message); console.error(e); });

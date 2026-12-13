@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сапёр с мышью для Вектора-06Ц</title>
+<style>
+:root { --room:#16130f; --plastic:#d8cfbb; --plastic-dark:#b9ae96; --text:#e6dcc4; --dim:#9d9481; --amber:#f0b23e; }
+* { box-sizing:border-box; }
+html { background:var(--room); }
+body { margin:0; color:var(--text); background:var(--room); font:16px/1.55 ui-monospace,Menlo,monospace; }
+.wrap { max-width:980px; margin:0 auto; padding:28px 16px 48px; }
+h1 { font-size:22px; margin:0 0 4px; color:var(--amber); }
+.sub { color:var(--dim); margin:0 0 22px; }
+.case { background:linear-gradient(var(--plastic),var(--plastic-dark)); border-radius:10px; padding:18px; box-shadow:0 12px 30px #000a; }
+.tv { background:#000; border-radius:4px; box-shadow:0 0 0 3px #4a4438,0 0 0 5px #8d846f; display:flex; justify-content:center; }
+canvas { width:100%; aspect-ratio:4/3; image-rendering:pixelated; display:block; outline:none; }
+canvas.mouse { cursor:none; }
+.keys { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+button { font:12px ui-monospace,Menlo,monospace; color:#efe8d6; background:#2a2623; border:0; border-radius:4px; padding:10px 14px; cursor:pointer; box-shadow:0 3px 0 #000; }
+button:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
+#status { margin:14px 0 0; color:var(--dim); min-height:1.5em; }
+a { color:var(--text); text-decoration-color:var(--amber); text-underline-offset:3px; }
+a.dl { display:inline-block; font:12px ui-monospace,Menlo,monospace; color:#efe8d6; background:#9e2f22; padding:10px 14px; border-radius:4px; text-decoration:none; box-shadow:0 3px 0 #000; }
+h2 { font-size:14px; color:var(--amber); margin:28px 0 10px; }
+p, li { max-width:70ch; }
+dl { display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; margin:0; }
+dt { color:var(--amber); } dd { margin:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Сапёр с мышью</h1>
+<p class="sub">Minesweeper (Платонов, 1994) для Вектора-06Ц с поддержкой мыши KTSerg.</p>
+<div class="case">
+  <div class="tv"><canvas id="screen" tabindex="0"></canvas></div>
+  <div class="keys">
+    <button id="reset">СБРОС</button>
+    <button id="pause">ПАУЗА</button>
+    <button id="full">НА ВЕСЬ ЭКРАН</button>
+    <a class="dl" href="mineswep_mouse.rom" download="mineswep_mouse.rom">Скачать ROM</a>
+  </div>
+</div>
+<p id="status">Загрузка…</p>
+<h2>Управление</h2>
+<dl>
+  <dt>Мышь</dt><dd>левая открывает клетку, правая ставит флажок; кнопки внизу экрана (F1-F4, Esc) и пункты диалогов нажимаются мышью</dd>
+  <dt>Клавиатура</dt><dd>стрелки, пробел и клавиши игры работают как раньше; курсор ходит по клеткам, пока вы не тронете мышь</dd>
+  <dt>F4</dt><dd>первая строка списка «Мышь» отключает мышь</dd>
+</dl>
+<h2>Запуск на Векторе</h2>
+<p>Файл <code>mineswep_mouse.rom</code> (512x256, грузится с адреса 0100h) запускается как обычный ROM Вектора-06Ц. Мышь KTSerg подключается к порту D4h, в эмуляторе Emu80 нужна платформа с включённой мышью.</p>
+</div>
+<script src="v06x.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
