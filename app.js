@@ -1,6 +1,6 @@
 // Вектор-06Ц в браузере: ядро v06x (v06x.wasm), ROM сапёра, мышь KTSerg
 import { KEYMAP } from './keys.js';
-const ROMV = 'af9b439b';
+const ROMV = 'dbb738ba';
 const $ = (id) => document.getElementById(id);
 const screen = $('screen'), ctx = screen.getContext('2d');
 const say = (t) => { $('status').textContent = t; };
