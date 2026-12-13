@@ -1,6 +1,6 @@
 // Вектор-06Ц в браузере: ядро v06x (v06x.wasm), ROM сапёра, мышь KTSerg
 import { KEYMAP } from './keys.js';
-const ROMV = 'dbb738ba';
+const ROMV = 'ad7af50d';
 const $ = (id) => document.getElementById(id);
 const screen = $('screen'), ctx = screen.getContext('2d');
 const say = (t) => { $('status').textContent = t; };
@@ -43,14 +43,15 @@ function toVector(cx, cy) {
   const x = Math.floor(tx - BORDER), row = Math.floor(ty + (312 - H) - 40);
   return { x, y: 255 - row, inside: x >= 0 && x < 512 && row >= 0 && row < 256 };
 }
-function mouse(e) {
+function mouse(e, wheel = 0) {
   if (!running) return;
   const v = toVector(e.clientX, e.clientY);
-  if (v) M._v_mouse(v.x, v.y, mb, 0, v.inside ? 1 : 0);
+  if (v) M._v_mouse(v.x, v.y, mb, wheel, v.inside ? 1 : 0);
 }
 screen.addEventListener('mousemove', mouse);
 screen.addEventListener('mousedown', (e) => { screen.focus(); mb |= [1, 4, 2][e.button] || 0; mouse(e); e.preventDefault(); });
 addEventListener('mouseup', (e) => { mb &= ~([1, 4, 2][e.button] || 0); mouse(e); });
+screen.addEventListener('wheel', (e) => { mouse(e, -Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
 screen.addEventListener('contextmenu', (e) => e.preventDefault());
 
 async function boot() {
