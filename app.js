@@ -1,5 +1,6 @@
 // Вектор-06Ц в браузере: ядро v06x (v06x.wasm), ROM сапёра, мышь KTSerg
 import { KEYMAP } from './keys.js';
+const ROMV = 'af9b439b';
 const $ = (id) => document.getElementById(id);
 const screen = $('screen'), ctx = screen.getContext('2d');
 const say = (t) => { $('status').textContent = t; };
@@ -58,12 +59,12 @@ async function boot() {
   W = M._v_width(); H = M._v_height(); BORDER = M._v_border();
   screen.width = W; screen.height = H;
   img = ctx.createImageData(W, H); pix = img.data;
-  const rom = new Uint8Array(await (await fetch('mineswep_mouse.rom')).arrayBuffer());
+  const rom = new Uint8Array(await (await fetch('mineswep_mouse.rom?v='+ROMV, { cache: 'no-store' })).arrayBuffer());
   const p = M._malloc(rom.length); M.HEAPU8.set(rom, p); M._v_load_rom(p, rom.length, 0x100); M._free(p);
   M._v_reset(0);
   running = true;
   requestAnimationFrame(loop);
-  say('');
+  say('ROM ' + ROMV);
   screen.focus();
 }
 $('reset').onclick = () => { if (running) { M._v_reset(0); screen.focus(); } };
