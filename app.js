@@ -46,13 +46,14 @@ function toVector(cx, cy) {
 // Захват мыши (Pointer Lock): курсор системы скрыт, указатель игры ходит по относительным сдвигам.
 // Включается первым кликом по экрану или F10, отпускается F10 (Esc браузер тоже отпускает, но игра его не получит).
 let locked = false, lx = 256, ly = 128;
+const SENS = parseFloat(new URLSearchParams(location.search).get('sens')) || 0.8;   // множитель к сдвигу мыши; ?sens=0.4 для ещё медленнее
 const isLocked = () => document.pointerLockElement === screen;
 function mouse(e, wheel = 0) {
   if (!running) return;
   if (locked) {
     const r = screen.getBoundingClientRect();
-    lx = Math.max(0, Math.min(511, lx + e.movementX * W / r.width));
-    ly = Math.max(0, Math.min(255, ly - e.movementY * H / r.height));
+    lx = Math.max(0, Math.min(511, lx + e.movementX * SENS * W / r.width));
+    ly = Math.max(0, Math.min(255, ly - e.movementY * SENS * H / r.height));
     M._v_mouse(Math.round(lx), Math.round(ly), mb, wheel, 1);
     return;
   }
@@ -62,8 +63,8 @@ function mouse(e, wheel = 0) {
 function toggleLock() {
   if (isLocked()) { document.exitPointerLock(); return; }
   screen.focus();
-  const p = screen.requestPointerLock({ unadjustedMovement: true });
-  if (p && p.catch) p.catch(() => { const q = screen.requestPointerLock(); if (q && q.catch) q.catch(() => say('Браузер не дал захватить мышь.')); });
+  const p = screen.requestPointerLock();
+  if (p && p.catch) p.catch(() => say('Браузер не дал захватить мышь.'));
   if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
 }
 document.addEventListener('pointerlockchange', () => {
