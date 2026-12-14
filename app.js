@@ -43,13 +43,38 @@ function toVector(cx, cy) {
   const x = Math.floor(tx - BORDER), row = Math.floor(ty + (312 - H) - 40);
   return { x, y: 255 - row, inside: x >= 0 && x < 512 && row >= 0 && row < 256 };
 }
+// Захват мыши (Pointer Lock): курсор системы скрыт, указатель игры ходит по относительным сдвигам.
+// Включается первым кликом по экрану или F10, отпускается F10 (Esc браузер тоже отпускает, но игра его не получит).
+let locked = false, lx = 256, ly = 128;
+const isLocked = () => document.pointerLockElement === screen;
 function mouse(e, wheel = 0) {
   if (!running) return;
+  if (locked) {
+    const r = screen.getBoundingClientRect();
+    lx = Math.max(0, Math.min(511, lx + e.movementX * W / r.width));
+    ly = Math.max(0, Math.min(255, ly - e.movementY * H / r.height));
+    M._v_mouse(Math.round(lx), Math.round(ly), mb, wheel, 1);
+    return;
+  }
   const v = toVector(e.clientX, e.clientY);
-  if (v) M._v_mouse(v.x, v.y, mb, wheel, v.inside ? 1 : 0);
+  if (v) { lx = Math.max(0, Math.min(511, v.x)); ly = Math.max(0, Math.min(255, v.y)); M._v_mouse(v.x, v.y, mb, wheel, v.inside ? 1 : 0); }
 }
+function toggleLock() {
+  if (isLocked()) { document.exitPointerLock(); return; }
+  screen.focus();
+  const p = screen.requestPointerLock({ unadjustedMovement: true });
+  if (p && p.catch) p.catch(() => { const q = screen.requestPointerLock(); if (q && q.catch) q.catch(() => say('Браузер не дал захватить мышь.')); });
+  if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+}
+document.addEventListener('pointerlockchange', () => {
+  locked = isLocked();
+  screen.classList.toggle('locked', locked);
+  if (!locked) { mb = 0; if (running) M._v_mouse(Math.round(lx), Math.round(ly), 0, 0, 1); }
+});
+addEventListener('keydown', (e) => { if (e.code === 'F10') { e.preventDefault(); toggleLock(); } });
 screen.addEventListener('mousemove', mouse);
-screen.addEventListener('mousedown', (e) => { screen.focus(); mb |= [1, 4, 2][e.button] || 0; mouse(e); e.preventDefault(); });
+let autoLockDone = false;   // первый клик по экрану захватывает мышь; после отпускания возвращать её кнопкой или F10
+screen.addEventListener('mousedown', (e) => { if (!autoLockDone && !locked && running) { autoLockDone = true; e.preventDefault(); toggleLock(); return; } screen.focus(); mb |= [1, 4, 2][e.button] || 0; mouse(e); e.preventDefault(); });
 addEventListener('mouseup', (e) => { mb &= ~([1, 4, 2][e.button] || 0); mouse(e); });
 screen.addEventListener('wheel', (e) => { mouse(e, -Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
 screen.addEventListener('contextmenu', (e) => e.preventDefault());
