@@ -1,6 +1,6 @@
 // Вектор-06Ц в браузере: ядро v06x (v06x.wasm), ROM сапёра, мышь KTSerg
 import { KEYMAP } from './keys.js';
-const ROMV = '720e41cb';
+const ROMV = '0e9e04f1';
 const $ = (id) => document.getElementById(id);
 const screen = $('screen'), ctx = screen.getContext('2d');
 const say = (t) => { $('status').textContent = t; };
@@ -54,13 +54,31 @@ addEventListener('mouseup', (e) => { mb &= ~([1, 4, 2][e.button] || 0); mouse(e)
 screen.addEventListener('wheel', (e) => { mouse(e, -Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
 screen.addEventListener('contextmenu', (e) => e.preventDefault());
 
+const DOS = new URLSearchParams(location.search).has('dos');   // ?dos: загрузка из T-72 с винчестера, как у «Гоблинов» (проверка выхода в ДОС)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFrames(n) { const f0 = frames; while (frames - f0 < n) await sleep(10); }
+async function tap(code, hold = 8) { M._v_key(KEYMAP[code], 1); await waitFrames(hold); M._v_key(KEYMAP[code], 0); await waitFrames(8); }
+const fetchBin = async (u) => new Uint8Array(await (await fetch(u, { cache: 'no-store' })).arrayBuffer());
+
 async function boot() {
   M = await V06X({ locateFile: (f) => f });
   M._v_init();
   W = M._v_width(); H = M._v_height(); BORDER = M._v_border();
   screen.width = W; screen.height = H;
   img = ctx.createImageData(W, H); pix = img.data;
-  const rom = new Uint8Array(await (await fetch('mineswep_mouse.rom?v='+ROMV, { cache: 'no-store' })).arrayBuffer());
+  if (DOS) {
+    const [rom, hdd] = await Promise.all([fetchBin('data/os-t72h.rom?v=' + ROMV), fetchBin('data/ms.hdd?v=' + ROMV)]);
+    M.FS.writeFile('/ms.hdd', hdd);
+    if (!M.ccall('v_attach_hdd', 'number', ['string'], ['/ms.hdd'])) throw new Error('винчестер не подключился');
+    const p = M._malloc(rom.length); M.HEAPU8.set(rom, p); M._v_load_rom(p, rom.length, 0x100); M._free(p);
+    M._v_reset(0);
+    running = true;
+    requestAnimationFrame(loop);
+    say('T-72, затем MINESWEP.COM с винчестера (INITIAL.SUB). Esc в игре выходит в ДОС.');
+    screen.focus();
+    return;
+  }
+  const rom = await fetchBin('mineswep_mouse.rom?v=' + ROMV);
   const p = M._malloc(rom.length); M.HEAPU8.set(rom, p); M._v_load_rom(p, rom.length, 0x100); M._free(p);
   M._v_reset(0);
   running = true;
